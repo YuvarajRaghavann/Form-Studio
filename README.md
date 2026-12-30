@@ -82,7 +82,7 @@ With your AGENT key saved privately in `.env`, run `node --env-file-if-exists=.e
 | --- | --- | --- |
 | `FAL_KEY` | Server-only Agent-enabled credential | empty |
 | `LIVE_ENABLED` | Explicit server-side opt-in to potential charges | `false` |
-| `STUDIO_PASSWORD` | Single-user HTTP Basic password, at least 16 characters for live/remote mode | empty (loopback preview/local only) |
+| `STUDIO_PASSWORD` | Optional for public provider-free preview; required (at least 16 characters) for live mode and remotely bound local/fixture modes | empty (public preview or non-live loopback modes) |
 | `MAX_LIVE_TURNS` | Maximum new task submissions per server process, 1–20 | `3` |
 | `HOST` | Bind interface | `127.0.0.1` |
 | `PORT` | HTTP port | `3000` |
@@ -177,9 +177,14 @@ python tests/browser_check.py
 
 Current 0.2.2 checks: install and lockfile, strict typecheck, actual SDK type verification, ESLint, build, 21 unit tests, 12 HTTP fixture scenario groups and 10 browser fixture scenario groups passed on Linux. Local real-model evidence is tracked separately below and in `docs/verification.md`. Live fal tests: **0**.
 
-## Deployment (not deployed)
+## Deployment
 
-Recommended private demo deployment: a single Node web service (e.g. Render) or the included Dockerfile on an HTTPS host. Configure build `npm install && npm run verify:sdk && npm run build`, start `npm start`, set `HOST=0.0.0.0`, let platform supply `PORT`, and set `STUDIO_PASSWORD`. Leave `LIVE_ENABLED=false` for preview. After the approved live test, enable only for a controlled reviewer session with provider spend controls. Store secrets in the platform environment, never in repo or frontend. Use HTTPS for Basic auth; do not expose HTTP Basic on unencrypted networks. Configure one instance; in-memory state is not shared across replicas. Hosting cost and availability must be checked before provisioning; no hosting purchased here.
+A single Node web service (e.g. Render) or the included Dockerfile can serve Form Studio over HTTPS. Configure build `npm install && npm run verify:sdk && npm run build`, start `npm start`, set `HOST=0.0.0.0`, and let the platform supply `PORT`.
+
+- **Public, no-credit preview:** leave `LIVE_ENABLED=false`, `LOCAL_ENABLED=false`, and `TEST_FIXTURE=false`; omit or clear `STUDIO_PASSWORD`. The interface is accessible without a login, but there is no provider, job execution or image upload; generation is disabled. Setting a preview password remains optional (at least 16 characters when remotely bound).
+- **Protected generation/demo modes:** live mode always requires a strong password of at least 16 characters; remotely bound fixture and local modes require one too. Never share an ungated live endpoint. Enable live only for an approved, controlled session with fal spending controls. Never deploy the local model to untrusted public users.
+
+Store secrets in platform environment variables, never in the repo or frontend. Use HTTPS for HTTP Basic auth. Configure one instance; in-memory state is not shared across replicas. Hosting cost and availability must be checked before provisioning.
 
 ## Known limitations
 

@@ -17,8 +17,11 @@ if(mode==='local' && (!['sd15','realistic'].includes(localProfile) || !process.e
 const password = process.env.STUDIO_PASSWORD ?? '';
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 3000);
-if ((mode === 'live' || !['127.0.0.1', 'localhost', '::1'].includes(host)) && password.length < 16)
-    throw new Error('Set STUDIO_PASSWORD to at least 16 characters before live or remote use.');
+const remote = !['127.0.0.1', 'localhost', '::1'].includes(host);
+// Public preview is provider-free; no jobs or uploaded media can be submitted.
+// Every remotely bound provider mode and every live mode keep the strong password gate.
+if ((mode === 'live' || (remote && (mode !== 'preview' || password.length > 0))) && password.length < 16)
+    throw new Error('Set STUDIO_PASSWORD to at least 16 characters before live or remote provider use, or to protect a remote preview.');
 if (mode === 'live' && !process.env.FAL_KEY)
     throw new Error('FAL_KEY required in live mode.');
 const max = Number(mode === 'fixture' ? (process.env.MAX_FIXTURE_TURNS ?? 20) : mode==='local' ? (process.env.MAX_LOCAL_TURNS ?? 10) : (process.env.MAX_LIVE_TURNS ?? 3));
