@@ -23,6 +23,7 @@ try:
         page.locator('#mode').get_by_text('TEST FIXTURE',exact=True).wait_for()
         assert not page.locator('#note').is_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.evaluate("document.querySelector('#welcome').getBoundingClientRect().bottom <= document.querySelector('#composer').getBoundingClientRect().top"), 'welcome must not overlap the composer'
         page.screenshot(path=str(proof/'desktop-home.png'),animations='disabled')
         page.locator('#mode').click()
         assert page.get_by_text('Scripted UI scenarios use static sample media. No AI calls or credits.').is_visible()
@@ -48,6 +49,7 @@ try:
         m=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
         m.goto(url);m.locator('#mode').get_by_text('TEST FIXTURE',exact=True).wait_for()
         assert m.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert m.evaluate("document.querySelector('#welcome').getBoundingClientRect().bottom <= document.querySelector('#composer').getBoundingClientRect().top"), 'mobile welcome must not overlap the composer'
         m.screenshot(path=str(proof/'mobile-home.png'),animations='disabled')
         m.get_by_role('button',name='Design a product shot',exact=False).click()
         m.locator('#send').click();m.get_by_role('button',name='Approve generation').wait_for()
