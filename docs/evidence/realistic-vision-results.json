@@ -1,0 +1,14 @@
+[
+  {
+    "test": "local-generation",
+    "prompt": "Studio catalog product photograph of one empty matte cobalt blue ceramic coffee mug with one clean rounded handle, centered upright on a plain seamless warm cream backdrop, realistic smooth ceramic glaze, subtle natural contact shadow, softbox lighting, 50mm product photography, sharp and elegant.\nAvoid: spoons, coffee beans, cloth, fabric, saucer, liquid, extra objects, multiple mugs, handles on both sides, deformed handle, asymmetrical shape, CGI, 3D render, illustration, text, logo, watermark, blurry",
+    "size": [
+      512,
+      512
+    ],
+    "elapsed_wall_seconds": 949.7,
+    "message": "FORM / LOCAL MODEL\nGenerated locally using Realistic Vision v6.0 B1 (SD1.5) \u00b7 512 \u00d7 512 \u00b7 seed 1149323939 \u00b7 946s inference. No fal API call or cloud credits.\nImage result\nLOCAL MODEL\n512 \u00d7 512 \u00b7 image/png\nPreview\nDownload image\nRefine this\nCopy response",
+    "bytes": 390097,
+    "source": "Realistic Vision v6.0 B1 (SD1.5) CPU, no fal calls"
+  }
+]

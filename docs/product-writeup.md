@@ -1,0 +1,14 @@
+# Form Studio | Product engineering write-up
+**Yuvaraj R · GoStudio.ai Product Engineering Internship**
+
+**V1:** Conversational image-first workspace; actual fal Agent SDK integration, questions and approval, image uploads and refinement, observed status and recovery, searchable history and clearly separated preview, fixture, fal live and local model modes. Independent CPU generation using public Realistic Vision v6.0 (SD1.5 family) weights is the no-credit contingency. Live fal generation remains unverified.
+
+**V2 (in priority order):** (1) durable jobs and asset recovery, so work survives restarts; (2) cancellation, usage controls and model quality/latency/cost measurement; (3) video, once image workflows are reliable; (4) reusable creative recipes and multi-user accounts, to support recurring workflows.
+
+**User problem.** Creators often know the visual outcome they want but not which model or settings to use. Re-entering prompts, switching interfaces and losing earlier results interrupt creative exploration. Form Studio keeps the request, review, progress, media and refinement in one thread.
+
+**Why these choices.** I scoped the project around one image workflow rather than broad media coverage. A TypeScript UI and one Node HTTP service reduce setup and operational complexity. The official fal Agent SDK adapter preserves the required agent integration and keeps credentials server-side; the server validates input, requires approval, deduplicates requests and protects against blind retry. Local mode reuses the same interface with a separate pretrained model and CPU inference. It generates independently without fal credits; it is not a fal response or a trained replica.
+
+**Trade-offs and learning.** The SDK is alpha, so I validated against its actual types and distinguished an accepted task from an actual image. Explicit review and idempotency matter when actions cost money. A local model means low monetary cost but longer rendering time, hardware/storage requirements and lower quality than current hosted models. This taught me to design a provider boundary and expose failure and provenance honestly rather than simulate success. I would assess prompt adherence, first-result acceptance, latency, failure rate and actual per-result cost on a defined set of prompts; no general benchmark is claimed.
+
+**Verification and limits.** Typechecking against the installed SDK, lint, build, 21 unit tests and 12 HTTP fixture scenario groups passed. Two genuine local 512 × 512 images were generated and fetched by the app: SD1.5 baseline (458s), then Realistic Vision quality iteration (946s). The cleaner second result and browser verification are included. CPU cost is latency, not API credits. Completed local image editing was not verified. No paid fal generation was performed; the required live fal media milestone is still pending credit access or a reviewer-provided test account.

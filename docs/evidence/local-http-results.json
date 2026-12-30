@@ -1,0 +1,14 @@
+[
+  {
+    "test": "local-generation",
+    "prompt": "Professional studio product photograph of a single cobalt blue ceramic coffee mug on beige tabletop, soft window lighting, minimalist composition, realistic, high detail",
+    "size": [
+      512,
+      512
+    ],
+    "wall_seconds": 458.9,
+    "message": "Generated locally using Stable Diffusion v1.5 \u00b7 512 \u00d7 512 \u00b7 seed 1755241335 \u00b7 458s inference. No fal API call or cloud credits.",
+    "bytes": 424333,
+    "source": "Stable Diffusion v1.5 CPU local model; no fal calls"
+  }
+]
