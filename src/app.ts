@@ -1,4 +1,5 @@
 import type { Snapshot, Pending, Answer, RequestInput } from './core.js';
+import type { FirebaseBridge } from './firebase-browser.js';
 // No runtime dependency on server code: the import above is erased by TypeScript.
 import { makeChat, parseHistory, titleFor, isArchived, type Turn, type History } from './history.js';
 import { composePrompt, matchingChats, mediaCount, stageFor, stageLabels, PROMPT_LIMIT } from './workspace.js';
@@ -12,6 +13,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const prompt = $<HTMLTextAreaElement>('prompt'), file = $<HTMLInputElement>('file'), send = $<HTMLButtonElement>('send'), newButton = $<HTMLButtonElement>('new'), thread = $('thread'), statusEl = $('status'), pendingEl = $('pending');
 let turns: Turn[] = [];
 let mode = 'preview';
+let firebase: FirebaseBridge | undefined;
 let localModel = 'Stable Diffusion v1.5';
 let remaining = 0;
 let image: string | undefined;
@@ -37,13 +39,14 @@ let readingAttachment = false;
 let ready = false;
 const current = () => history.chats.find(c => c.id === history.selected);
 const archived = () => { const c = current(); return !!c && isArchived(c, session); };
+function historyKey() { return 'form-studio-v2-' + mode + (firebase?.uid ? ':google:' + firebase.uid : ''); }
 function restore() {
-    try { history = parseHistory(localStorage.getItem('form-studio-v2-' + mode), localStorage.getItem('form-studio-v1-' + mode), crypto.randomUUID(), session, Date.now()); }
+    try { history = parseHistory(localStorage.getItem(historyKey()), firebase?.uid ? null : localStorage.getItem('form-studio-v1-' + mode), crypto.randomUUID(), session, Date.now()); }
     catch { history = parseHistory(null, null, crypto.randomUUID(), session, Date.now()); saved = false; }
     turns = current()?.turns ?? [];
 }
 function persist() {
-    try { localStorage.setItem('form-studio-v2-' + mode, JSON.stringify(history)); saved = true; }
+    try { localStorage.setItem(historyKey(), JSON.stringify(history)); saved = true; }
     catch { saved = false; }
 }
 const active = () => turns.at(-1);
@@ -90,8 +93,45 @@ function button(text: string, cb: () => void, cls = 'secondary') { const b = el(
 class ApiError extends Error {
     constructor(message: string, readonly status: number) { super(message); }
 }
-async function api<T>(url: string, data?: unknown): Promise<T> { const r = await fetch(url, data === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); const v = await r.json(); if (!r.ok && !v.state)
-    throw new ApiError(v.error ?? 'Request failed.', r.status); return v as T; }
+async function api<T>(url: string, data?: unknown): Promise<T> {
+    const headers = new Headers(data === undefined ? {} : { 'Content-Type': 'application/json' });
+    if(firebase) headers.set('Authorization', 'Bearer ' + await firebase.token());
+    const r = await fetch(url, { headers, ...(data === undefined ? {} : { method:'POST', body:JSON.stringify(data) }) });
+    const v = await r.json();
+    if (!r.ok && !v.state) throw new ApiError(v.error ?? 'Request failed.', r.status);
+    return v as T;
+}
+function authGate(message = '') {
+    document.body.classList.add('auth-required');
+    $('auth-gate').hidden=false;
+    const error=$('auth-error');error.textContent=message;error.hidden=!message;
+    $('switch-account').hidden=!firebase?.uid;
+    $('google-signin').hidden=!!firebase?.uid;
+    $<HTMLButtonElement>('google-signin').disabled=!firebase;
+}
+function friendlySignInError(err: unknown) {
+    const code = err && typeof err==='object' && 'code' in err ? err.code : '';
+    if(code==='auth/popup-closed-by-user')return 'Sign-in was cancelled. Try again when ready.';
+    if(code==='auth/popup-blocked')return 'Your browser blocked Google sign-in. Allow popups or open Form Studio in Chrome or Safari.';
+    if(code==='auth/unauthorized-domain')return 'This site has not yet been approved in the Firebase project.';
+    return 'Google sign-in could not complete. Please try again.';
+}
+async function initializeAuthentication() {
+    const setup=await api<{kind:'none'|'firebase';config?:{apiKey:string;authDomain:string;projectId:string;appId:string}}>('/api/auth-config');
+    if(setup.kind!=='firebase')return true;
+    authGate();
+    if(!setup.config)throw new Error('Google sign-in is not configured.');
+    const { firebaseBridge }=await import('./firebase-browser.js');
+    firebase=await firebaseBridge(setup.config);
+    const signIn=$<HTMLButtonElement>('google-signin'), switchAccount=$<HTMLButtonElement>('switch-account'), signOut=$<HTMLButtonElement>('account-signout');
+    signIn.onclick=async()=>{signIn.disabled=true;try{await firebase!.signIn();}catch(e){authGate(friendlySignInError(e));}};
+    switchAccount.onclick=signOut.onclick=async()=>{try{await firebase!.signOut();}catch{toast('Could not sign out. Try again.');}};
+    if(!firebase.uid){authGate();return false;}
+    firebase.watchIdentity();
+    signOut.textContent=(firebase.name?.trim()[0]??'G').toUpperCase();signOut.hidden=false;
+    document.body.classList.add('firebase-user');
+    return true;
+}
 function update(t: Turn, v: JobView) { remaining = v.remaining; t.state = v.state; if (v.snapshot) { t.snapshot = v.snapshot; if(finished(v.snapshot))t.completedAt??=Date.now(); } const c=current(); if(c)c.updated=Date.now(); persist(); }
 function setAttachment() {
     const box=$('attachment'); box.replaceChildren(); box.hidden=!image&&!artifact;
@@ -349,6 +389,7 @@ for(const b of document.querySelectorAll<HTMLButtonElement>('[data-test-prompt]'
 document.addEventListener('click', e=>{const panel=$('workspace-info');if(panel.hasAttribute('open')&&e.target instanceof Node&&!panel.contains(e.target))panel.removeAttribute('open');});
 try {
     send.disabled = true;
+    if(await initializeAuthentication()){
     const config = await api<{
         mode: string;
         remaining: number;
@@ -359,9 +400,12 @@ try {
     restore(); ready = true; persist();
     $('mode').textContent = mode === 'live' ? 'Live · metered' : mode === 'fixture' ? 'TEST FIXTURE' : mode==='local'?(localModel.startsWith('Realistic')?'Local · Realistic Vision':'Local · SD 1.5'):'Preview · no spend';
     $('note').textContent = mode === 'preview' ? 'Generation is disabled in preview mode.' : mode === 'fixture' ? 'Scripted UI scenarios use static sample media. No AI calls or credits.' : mode==='local'?'Real image generation runs on the local CPU, without fal credits. Add an Avoid: line for negative prompts.':'Generation requires approval and may use fal credits. Image uploads go to fal. Style and aspect are preferences.';
+    document.body.classList.remove('auth-required'); $('auth-gate').hidden=true;
+    }
 }
-catch {
-    error = 'Could not connect to the server.';
+catch (e) {
+    if(document.body.classList.contains('auth-required'))authGate(e instanceof ApiError && (e.status===401||e.status===403) ? e.message : 'Google sign-in could not connect. Please try again.');
+    else error = 'Could not connect to the server.';
 }
 render();
 if (locked())

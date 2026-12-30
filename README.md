@@ -82,7 +82,7 @@ With your AGENT key saved privately in `.env`, run `node --env-file-if-exists=.e
 | --- | --- | --- |
 | `FAL_KEY` | Server-only Agent-enabled credential | empty |
 | `LIVE_ENABLED` | Explicit server-side opt-in to potential charges | `false` |
-| `STUDIO_PASSWORD` | Optional for public provider-free preview; required (at least 16 characters) for live mode and remotely bound local/fixture modes | empty (public preview or non-live loopback modes) |
+| `STUDIO_PASSWORD` | Optional for public provider-free preview; required (at least 16 characters) for Basic-auth live mode and remotely bound local/fixture modes. See Firebase alternative below. | empty (public preview or non-live loopback modes) |
 | `MAX_LIVE_TURNS` | Maximum new task submissions per server process, 1–20 | `3` |
 | `HOST` | Bind interface | `127.0.0.1` |
 | `PORT` | HTTP port | `3000` |
@@ -182,7 +182,7 @@ Current 0.2.2 checks: install and lockfile, strict typecheck, actual SDK type ve
 A single Node web service (e.g. Render) or the included Dockerfile can serve Form Studio over HTTPS. Configure build `npm install && npm run verify:sdk && npm run build`, start `npm start`, set `HOST=0.0.0.0`, and let the platform supply `PORT`.
 
 - **Public, no-credit preview:** leave `LIVE_ENABLED=false`, `LOCAL_ENABLED=false`, and `TEST_FIXTURE=false`; omit or clear `STUDIO_PASSWORD`. The interface is accessible without a login, but there is no provider, job execution or image upload; generation is disabled. Setting a preview password remains optional (at least 16 characters when remotely bound).
-- **Protected generation/demo modes:** live mode always requires a strong password of at least 16 characters; remotely bound fixture and local modes require one too. Never share an ungated live endpoint. Enable live only for an approved, controlled session with fal spending controls. Never deploy the local model to untrusted public users.
+- **Protected generation/demo modes:** if Firebase sign-in is disabled, live mode always requires a strong password of at least 16 characters; remotely bound fixture and local modes require one too. Never share an ungated live endpoint. Enable live only for an approved, controlled session with fal spending controls. Never deploy the local model to untrusted public users.
 
 Store secrets in platform environment variables, never in the repo or frontend. Use HTTPS for HTTP Basic auth. Configure one instance; in-memory state is not shared across replicas. Hosting cost and availability must be checked before provisioning.
 
@@ -194,3 +194,32 @@ Store secrets in platform environment variables, never in the repo or frontend. 
 - File size, MIME and signature checks are not full image decoding or malware detection. Remote URLs can expire. Model output is plain text; no unsafe Markdown/HTML rendering. The app accepts one reference at a time.
 - Style and aspect controls append natural-language preferences, not guaranteed model parameters. The live image link opens the provider image for browser saving; it does not proxy or guarantee a direct download. Image preview URLs may expire. Browser tab drafts and original attachment bytes are not persisted.
 - No live fal quality, latency, reliability or cost measurements yet. The local evidence is not a fal benchmark; fixture results cannot establish real-media claims.
+
+## Optional Google sign-in (Firebase)
+
+Form Studio can use Google sign-in instead of browser Basic auth in preview or live mode. Provision a **separate Firebase project for Form Studio** and add a Web App in that project. Enable Google as an authentication provider, then add the HTTPS deployment hostname in Authentication → Settings → Authorized domains. Use the default `<project-id>.firebaseapp.com` authentication domain. The exact console labels may vary.
+
+Set these variables on your Node service:
+
+```dotenv
+FIREBASE_AUTH_ENABLED=true
+FIREBASE_PROJECT_ID=<dedicated-form-studio-project-id>
+FIREBASE_AUTH_DOMAIN=<project-id>.firebaseapp.com
+FIREBASE_API_KEY=<Firebase web app apiKey>
+FIREBASE_APP_ID=<Firebase web app appId>
+FIREBASE_ALLOWED_EMAILS=owner@example.com,approved-reviewer@example.com
+LIVE_ENABLED=false
+LOCAL_ENABLED=false
+TEST_FIXTURE=false
+```
+
+The web app configuration is intentionally public. It identifies the project, but is not an authentication credential; never add a service-account key or `FAL_KEY` to these browser variables. The bundled Firebase Web SDK signs in with Google; the app sends Firebase ID tokens using HTTPS. The Node backend uses Firebase Admin's ID token verification against the configured project and Google's signing certificates and also checks token claims, the Google provider and verified email. In optional live mode, a nonempty allowlist of exact approved email addresses is mandatory before the server will start. A Firebase user who is not allowlisted cannot access the metered provider. Basic credentials cannot bypass Firebase authentication. The global turn limit remains in effect and job/conversation ownership uses the verified UID. Local/fixture modes retain their existing Basic and local-provider flows and cannot opt into this Firebase configuration.
+
+Preview with sign-in remains provider-free. Enable live only after the user approves actual fal credits/spending controls, checks the allowed emails, and completes a controlled live test. Never expose a public metered endpoint. This is a scoped reviewer deployment, not production multi-tenancy: revocation is not checked on each request, so signed ID tokens remain valid until expiry; a server restart still clears in-memory jobs; browser history is isolated by the signed-in UID but not a secure shared-device storage vault. Sign in from Chrome or Safari if an app webview blocks Google's popup; actual mobile sign-in must be tested with the provisioned project's authorized domain.
+
+Run `npm run typecheck`, `npm run verify:sdk`, `npm run lint`, `npm test`, and `python tests/firebase_http_check.py` after build to validate the authentication boundary using test configuration, without claiming actual account login. Verify the real Google sign-in and signed-in API through the deployed app using its own project and one owner account before enabling live generation.
+
+Official implementation references:
+- [Google sign-in on the web](https://firebase.google.com/docs/auth/web/google-signin)
+- [Verifying Firebase ID tokens](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
+- [Firebase Authentication Web setup](https://firebase.google.com/docs/auth/web/start)

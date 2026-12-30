@@ -6,6 +6,7 @@ import { parseRequest, buildRequest, imageBlob, validateAnswer, publicSnapshot, 
 import { liveProvider } from './provider.js';
 import { fixtureProvider } from './fixture.js';
 import { localProvider, localMediaFile, modelName, type LocalProfile } from './local-provider.js';
+import { firebaseSettings, createFirebaseAuthenticator, FirebaseAccessError } from './firebase-access.js';
 const selections = [process.env.TEST_FIXTURE, process.env.LIVE_ENABLED, process.env.LOCAL_ENABLED].filter(v => v === 'true').length;
 if(selections>1) throw new Error('Choose exactly one provider mode: fixture, fal live or local.');
 const mode = process.env.TEST_FIXTURE === 'true' ? 'fixture' : process.env.LIVE_ENABLED === 'true' ? 'live' : process.env.LOCAL_ENABLED === 'true' ? 'local' : 'preview';
@@ -18,9 +19,11 @@ const password = process.env.STUDIO_PASSWORD ?? '';
 const host = process.env.HOST ?? '127.0.0.1';
 const port = Number(process.env.PORT ?? 3000);
 const remote = !['127.0.0.1', 'localhost', '::1'].includes(host);
+const firebase = firebaseSettings(process.env, mode);
+const firebaseAuthenticator = firebase ? await createFirebaseAuthenticator(firebase) : null;
 // Public preview is provider-free; no jobs or uploaded media can be submitted.
 // Every remotely bound provider mode and every live mode keep the strong password gate.
-if ((mode === 'live' || (remote && (mode !== 'preview' || password.length > 0))) && password.length < 16)
+if (!firebase && (mode === 'live' || (remote && (mode !== 'preview' || password.length > 0))) && password.length < 16)
     throw new Error('Set STUDIO_PASSWORD to at least 16 characters before live or remote provider use, or to protect a remote preview.');
 if (mode === 'live' && !process.env.FAL_KEY)
     throw new Error('FAL_KEY required in live mode.');
@@ -30,6 +33,7 @@ if (!Number.isInteger(max) || max < 1 || max > 20)
 const provider: Provider | undefined = mode === 'live' ? await liveProvider() : mode === 'fixture' ? fixtureProvider() : mode==='local' ? await localProvider({cli:process.env.LOCAL_SD_CLI!,model:process.env.LOCAL_SD_MODEL!,profile:localProfile,vae:process.env.LOCAL_SD_VAE,outputDir:localRoot,threads:localThreads,steps:localSteps,timeoutMs:localTimeout*60*1000}) : undefined;
 type Job = {
     key: string;
+    owner: string;
     fingerprint: string;
     state: 'submitting' | 'accepted' | 'unknown';
     snapshot?: Snapshot;
@@ -68,18 +72,37 @@ function sameOrigin(origin: string, requestHost: string | undefined) {
 const assets: Record<string, [
     string,
     string
-]> = { '/': ['public/index.html', 'text/html; charset=utf-8'], '/style.css': ['public/style.css', 'text/css; charset=utf-8'], '/app.js': ['dist/src/app.js', 'text/javascript; charset=utf-8'], '/history.js': ['dist/src/history.js', 'text/javascript; charset=utf-8'], '/workspace.js': ['dist/src/workspace.js', 'text/javascript; charset=utf-8'], '/fixture.png': ['public/fixture.png', 'image/png'] };
+]> = { '/': ['public/index.html', 'text/html; charset=utf-8'], '/style.css': ['public/style.css', 'text/css; charset=utf-8'], '/app.js': ['dist/src/app.js', 'text/javascript; charset=utf-8'], '/history.js': ['dist/src/history.js', 'text/javascript; charset=utf-8'], '/workspace.js': ['dist/src/workspace.js', 'text/javascript; charset=utf-8'], '/fixture.png': ['public/fixture.png', 'image/png'], '/firebase-browser.js': ['dist/src/firebase-browser.js', 'text/javascript; charset=utf-8'] };
 createServer(async (req, res) => {
     try {
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Referrer-Policy', 'no-referrer');
-        res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-        if (!authed(req)) {
+        const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+        const authDomain = firebase?.publicConfig.authDomain;
+        res.setHeader('Content-Security-Policy', firebase
+            ? `default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self' https://apis.google.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://${authDomain}; frame-src https://${authDomain} https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
+            : "default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+        let owner = 'single-user';
+        if (firebase && firebaseAuthenticator) {
+            res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+            if (req.method === 'GET' && path === '/api/auth-config') {
+                json(res, 200, { kind: 'firebase', config: firebase.publicConfig });
+                return;
+            }
+            // Only the generic UI and public web config may be loaded before
+            // login; all job/config/provider access requires a verified token.
+            if (!(req.method === 'GET' && Object.hasOwn(assets,path))) {
+                owner = (await firebaseAuthenticator(req)).uid;
+            }
+        } else if (!authed(req)) {
             res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Form Studio"' });
             res.end('Authentication required');
             return;
         }
-        const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+        if (req.method === 'GET' && path === '/api/auth-config') {
+            json(res, 200, { kind: 'none' });
+            return;
+        }
         if (req.method === 'POST' && req.headers.origin && !sameOrigin(req.headers.origin, req.headers.host)) {
             json(res, 403, { error: 'Cross-origin request denied.' });
             return;
@@ -97,6 +120,7 @@ createServer(async (req, res) => {
             const fingerprint = hash(JSON.stringify(r));
             const old = jobs.get(r.key);
             if (old) {
+                if (old.owner !== owner) { json(res, 404, { error: 'Task not found.' }); return; }
                 if (old.fingerprint !== fingerprint)
                     throw new InputError('Request key already used for different input.');
                 json(res, 200, view(old));
@@ -110,13 +134,13 @@ createServer(async (req, res) => {
                 json(res, 409, { error: 'Finish the existing task before starting another.' });
                 return;
             }
-            const same = [...jobs.values()].filter(j => j.snapshot?.fal.conversation_id === r.conversation);
+            const same = [...jobs.values()].filter(j => j.owner === owner && j.snapshot?.fal.conversation_id === r.conversation);
             if (r.conversation && !same.length)
                 throw new InputError('Unknown conversation. Start a new chat.');
             if (r.artifact && !same.some(j => j.snapshot?.artifacts.some(a => a.id === r.artifact)))
                 throw new InputError('Unknown image reference.');
             const blob = r.image ? imageBlob(r.image) : undefined;
-            const j: Job = { key: r.key, fingerprint, state: 'submitting', answerKeys: new Map(), busy: false };
+            const j: Job = { key: r.key, owner, fingerprint, state: 'submitting', answerKeys: new Map(), busy: false };
             jobs.set(r.key, j);
             submissions++;
             try {
@@ -133,7 +157,7 @@ createServer(async (req, res) => {
         const match = /^\/api\/jobs\/([a-f0-9-]{36})(\/answer)?$/i.exec(path);
         if (match && provider) {
             const j = jobs.get(match[1]!);
-            if (!j) {
+            if (!j || j.owner !== owner) {
                 json(res, 404, { error: mode==='local'?'Task not found in this local server process. Open a new local chat after checking the terminal.':'Task not found in this server process. Check fal history before starting again.' });
                 return;
             }
@@ -215,8 +239,8 @@ createServer(async (req, res) => {
                 return;
             }
         }
-        if (req.method === 'GET' && assets[path]) {
-            const [file, type] = assets[path];
+        if (req.method === 'GET' && Object.hasOwn(assets,path)) {
+            const [file, type] = assets[path]!;
             const data = await readFile(resolve(file));
             res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
             res.end(data);
@@ -225,7 +249,9 @@ createServer(async (req, res) => {
         json(res, 404, { error: 'Not found.' });
     }
     catch (e) {
-        if (e instanceof InputError)
+        if (e instanceof FirebaseAccessError)
+            json(res, e.status, { error: e.message });
+        else if (e instanceof InputError)
             json(res, 400, { error: e.message });
         else {
             console.error('Request failed:', e instanceof Error ? e.name : 'Unknown');

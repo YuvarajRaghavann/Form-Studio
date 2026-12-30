@@ -228,3 +228,18 @@ main{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:
 @media(max-height:600px){.new-chat main{margin-top:12px}.new-chat footer{margin-bottom:12px}}
 /* The welcome section must retain its content height within the centered flex layout. */
 .new-chat main{flex:0 0 auto}
+
+/* A dedicated, uncluttered Google sign-in view. No credentials are collected by Form. */
+body.auth-required #sidebar,body.auth-required .workspace,body.auth-required #sidebar-backdrop{display:none}
+.auth-gate{display:grid;place-items:center;min-height:100dvh;padding:24px;background:var(--bg)}
+.auth-content{text-align:center;width:min(100%,380px)}
+.auth-content .welcome-mark{margin-bottom:22px}
+.auth-content h1{font-size:clamp(33px,6vw,44px);margin-bottom:10px}
+.auth-content>p{font-size:15px;color:var(--muted);margin:0 0 26px}
+.google-signin{display:flex;align-items:center;justify-content:center;gap:12px;width:min(100%,300px);margin:0 auto 10px;padding:13px 16px;background:#fff;color:#24242a;border:1px solid #d9d9df;border-radius:12px;font-size:14px;font-weight:600;box-shadow:var(--shadow)}
+.google-signin:hover:not(:disabled){background:#f8f8f9}
+.google-signin svg{width:22px;height:22px;stroke:none}
+.auth-error{font-size:12px!important;color:var(--danger)!important;margin:14px 0 0!important;line-height:1.5}
+.account-avatar{background:var(--accent-wash);color:var(--accent);font-size:12px;font-weight:750;border-radius:50%;width:32px;height:32px;min-height:32px}
+.account-avatar:hover{background:var(--hover)}
+@media(max-width:600px){body.firebase-user .header-title{max-width:19vw}body.firebase-user .header-right{gap:4px}}

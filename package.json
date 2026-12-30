@@ -7,7 +7,7 @@
     "node": ">=22.22.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && esbuild src/firebase-browser.ts --bundle --minify --platform=browser --format=esm --target=es2022 --outfile=dist/src/firebase-browser.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node --env-file-if-exists=.env dist/src/server.js",
     "dev": "npm run build && npm start",
@@ -18,12 +18,15 @@
     "local": "npm run build && node scripts/start-local.mjs"
   },
   "dependencies": {
-    "@fal-ai/client": "1.11.0-alpha.4"
+    "@fal-ai/client": "1.11.0-alpha.4",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "^5.8.3",
+    "esbuild": "^0.28.2",
     "eslint": "^9.0.0",
+    "typescript": "^5.8.3",
     "typescript-eslint": "^8.0.0"
   }
 }
