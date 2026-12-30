@@ -72,8 +72,8 @@ With your AGENT key saved privately in `.env`, run `node --env-file-if-exists=.e
 1. Confirm you have Agent SDK access and a fal key with the **AGENT** permission preset. Verify available generation controls and model access. If storage upload needs a different permission, review the official key scopes; do not broaden access unnecessarily.
 2. Configure fal-side spending limits/alerts and allowed models if your account supports them. Verify current model prices and credit balance. Do not purchase credits just to complete the fixture tests.
 3. Set `FAL_KEY` and a strong `STUDIO_PASSWORD` in the server's `.env`. Set `MAX_LIVE_TURNS=1` for the first test. Set `LIVE_ENABLED=true` only when you authorize a potentially billable test. Remove `TEST_FIXTURE`.
-4. Start the app and authenticate as username `studio` with your chosen password. Submit one simple product-photo prompt. Review any agent questions and approval before allowing generation. If generation settings are rejected with 403, stop and investigate account access; do not remove review-before-generation to bypass the failure.
-5. Check that an actual fal response ID and an image artifact are returned; verify the image opens, latency, and provider usage. Record evidence without keys. For subsequent tests, explicitly approve the edit/attachment and budget.
+4. Start the app and authenticate as username `studio` with your chosen password. Submit one simple product-photo prompt. Create is the explicit authorization to request one image; ordinary live requests use the documented per-response reviewBeforeGenerating=false setting. Answer any essential agent question or required provider approval only if appropriate. If settings are rejected with 403, stop and investigate account access; do not silently bypass provider-required review.
+5. Check that an actual fal response ID and an image artifact are returned; verify the image opens, latency, and provider usage. Record evidence without keys. For subsequent tests, use Create to authorize the requested image/edit and answer any provider-required approval.
 6. Stop live mode when done. Never share a live public endpoint without an access gate.
 
 ## Environment variables
@@ -96,7 +96,7 @@ With your AGENT key saved privately in `.env`, run `node --env-file-if-exists=.e
 | `LOCAL_SD_TIMEOUT_MINUTES` | Local generation time budget (5–60 minutes) | 40 |
 | `MAX_LOCAL_TURNS` / `LOCAL_OUTPUT_DIR` | Local turn cap / image folder | 10 / .local-output |
 
-The remaining process turn count is shown in the composer. A saved approval or clarification answer is tied to its original idempotency key; conflicting keys cannot trigger another answer. The turn cap is **not a monetary cap**. One agent task can submit multiple model calls, including via clarification/approval. Prompt instructions and model preferences are not enforcement. Use provider account model/spend controls, per-action human review, and a dedicated limited-budget account. Uploaded images go to fal storage and may be accessible by URL; avoid sensitive material.
+The server enforces its configured process turn count; Studio shows a limit message when exhausted. A saved approval or clarification answer is tied to its original idempotency key; conflicting keys cannot trigger another answer. The turn cap is **not a monetary cap**. One agent task can submit multiple model calls, including via clarification/approval. Prompt instructions and model preferences are not enforcement. Use provider account model/spend controls and a dedicated limited-budget account. The live request asks for only one image and only the workspace-approved model endpoints; this prompt is guidance, not a hard allowlist. Required provider approvals are preserved as a single inline action, and are never automatically answered. Uploaded images go to fal storage and may be accessible by URL; avoid sensitive material.
 
 ## Architecture
 

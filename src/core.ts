@@ -78,9 +78,9 @@ export type AgentRequest = {
     }];
     conversation?: string;
     fal: {
-        on_ambiguity: 'ask';
+        on_ambiguity?: 'ask';
         generation_settings_overrides: {
-            reviewBeforeGenerating: true;
+            reviewBeforeGenerating: boolean;
             preferredModels: {
                 'text-to-image': string;
             };
@@ -114,14 +114,17 @@ export function parseRequest(raw: unknown): RequestInput {
         throw new InputError('Use one image reference at a time.');
     return { key: r.key, prompt: r.prompt.trim(), consent: true, conversation: r.conversation as string | undefined, artifact: r.artifact as string | undefined, image: r.image as string | undefined };
 }
-export function buildRequest(r: RequestInput, url?: string): AgentRequest {
-    const text = `Image-only studio: create or edit at most one image per turn. Prefer economical image models; do not generate video, audio, or 3D. Ask only essential clarifying questions. User request: ${r.prompt}`;
+export function buildRequest(r: RequestInput, url?: string, live = false): AgentRequest {
+    const guidance = live
+        ? 'Image-only creative studio. Create or edit exactly one image per request. For text-to-image use only fal-ai/flux/schnell (default), fal-ai/flux/dev, google/nano-banana-2.1, or openai/gpt-image-2. For image editing use only google/nano-banana-2.1/edit (default) or openai/gpt-image-2/edit. Do not generate video, audio, 3D, extra variations, or additional model runs. Respect the chosen aspect and style; infer sensible creative defaults and proceed on clear prompts. Ask a short clarification only if an essential detail is missing and cannot reasonably be inferred. Keep responses concise and creative. Do not routinely quote credits, dollar amounts, metering, or technical warnings; mention costs if asked or if a provider-required approval needs them.'
+        : 'Image-only studio: create or edit at most one image per turn. Prefer economical image models; do not generate video, audio, or 3D. Ask only essential clarifying questions.';
+    const text = `${guidance} User request: ${r.prompt}`;
     const content: Part[] = [{ type: 'input_text', text }];
     if (url)
         content.push({ type: 'input_image', image_url: url });
     if (r.artifact)
         content.push({ type: 'fal.input_artifact', artifact_id: r.artifact });
-    return { input: content.length === 1 ? text : [{ role: 'user', content }], ...(r.conversation ? { conversation: r.conversation } : {}), fal: { on_ambiguity: 'ask', generation_settings_overrides: { reviewBeforeGenerating: true, preferredModels: { 'text-to-image': 'fal-ai/flux/schnell' } } } };
+    return { input: content.length === 1 ? text : [{ role: 'user', content }], ...(r.conversation ? { conversation: r.conversation } : {}), fal: { ...(!live ? { on_ambiguity: 'ask' as const } : {}), generation_settings_overrides: { reviewBeforeGenerating: !live, preferredModels: { 'text-to-image': 'fal-ai/flux/schnell' } } } };
 }
 export function imageBlob(value: string): Blob {
     const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);

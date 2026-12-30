@@ -221,7 +221,7 @@ createServer(async (req, res) => {
             submissions++;
             try {
                 const url = blob ? await provider.upload(blob) : undefined;
-                j.snapshot = await provider.create(buildRequest(r, url), r.key);
+                j.snapshot = await provider.create(buildRequest(r, url, mode==='live'), r.key);
                 j.state = 'accepted';
             }
             catch {

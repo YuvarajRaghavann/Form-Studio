@@ -35,6 +35,7 @@ let history: History = { selected: '', chats: [] };
 let attachmentVersion = 0;
 let readingAttachment = false;
 let ready = false;
+let checkedPreviousSession = false;
 const current = () => history.chats.find(c => c.id === history.selected);
 const archived = () => { const c = current(); return !!c && isArchived(c, session); };
 function restore() {
@@ -124,7 +125,7 @@ function render() {
     $('suggestions').hidden = turns.length > 0;
     document.body.classList.toggle('new-chat', turns.length === 0);
     document.body.classList.toggle('task-locked', locked());
-    prompt.placeholder = locked()?'Waiting for this request to finish…':'Describe the image you have in mind…';
+    prompt.placeholder = locked()?'Waiting for this request to finish…':remaining===0&&mode!=='preview'?'Generation limit reached for this session.':'Describe the image you have in mind…';
     thread.replaceChildren();
     for (const item of turns) {
         const u = el('div', '', 'message user');
@@ -140,10 +141,15 @@ function render() {
         a.append(el('span', 'Form', 'role'));
         const hasMedia = s.artifacts.some(x => x.files?.length);
         // Keep the creative canvas quiet: fixture progress/approval text is already
-        // represented by the controls. Preserve all real provider output.
+        // represented by the controls. Required approval is shown once; retain its
+        // original provider explanation on demand, including any cost details.
         const showOutput = !!s.output_text && (mode !== 'fixture' || finished(s));
+        const approvalDetails = mode==='live' && !finished(s) && s.pending_inputs.some(p=>p.kind==='approval');
         if(mode==='fixture' && !showOutput && !hasMedia) continue;
-        if (showOutput && !hasMedia) a.append(el('div', s.output_text));
+        if (showOutput && !hasMedia) {
+            if (approvalDetails) { const details=el('details','','result-detail'); details.append(el('summary','Agent details'),el('div',s.output_text)); a.append(details); }
+            else a.append(el('div', s.output_text));
+        }
         for (const result of s.artifacts) {
             for (const f of result.files ?? []) {
                 const card=el('div','','media'), img=el('img');
@@ -168,7 +174,7 @@ function render() {
         if (showOutput && hasMedia) a.append(el('div', s.output_text, mode==='fixture'?'tiny':''));
         if (s.status === 'completed' && !hasMedia && !s.output_text)
             a.append(el('div', mode === 'fixture' ? 'No sample image returned.' : 'No image returned.', 'tiny'));
-        if(showOutput){const actions=el('div','','message-actions');const copy=button('Copy response',()=>void copyText(s.output_text));copy.title='Copy response';actions.append(copy);a.append(actions);}
+        if(showOutput&&!approvalDetails){const actions=el('div','','message-actions');const copy=button('Copy response',()=>void copyText(s.output_text));copy.title='Copy response';actions.append(copy);a.append(actions);}
         if(s.status==='completed' && item.completedAt && item.startedAt){const details=el('details','','result-detail');details.append(el('summary','Result details'),progress(item));a.append(details);}
         thread.append(a);
     }
@@ -205,7 +211,8 @@ function render() {
             pendingEl.append(el('p','An answer was submitted but its acknowledgement is uncertain.'),button('Recheck task',()=>void poll()),button('Retry same answer',()=>void retrySaved(t)));
         } else for (const p of t.snapshot.pending_inputs) renderPending(t, p);
     }
-    $('turn-budget').textContent=mode==='preview'?'':`${remaining} new ${remaining===1?'turn':'turns'} left before restart · ${mode==='local'?'local CPU only':'not a cost cap'}`;
+    $('turn-budget').hidden=mode==='preview'||(mode==='live'&&remaining>0);
+    $('turn-budget').textContent=mode==='preview'?'':mode==='live'?(remaining===0?'Generation limit reached for this session.':''):`${remaining} ${remaining===1?'request':'requests'} available this session`;
     composerState();
     newButton.disabled = !ready || busy || locked();
     $<HTMLButtonElement>('sidebar-new').disabled = newButton.disabled;
@@ -215,7 +222,7 @@ function render() {
 }
 function renderPending(t: Turn, p: Pending) {
     const section = el('div');
-    section.append(el('strong', p.kind === 'approval' ? 'Review request' : 'Choose a direction'));
+    section.append(el('strong', p.kind === 'approval' ? (mode==='live'?'Confirm generation':'Review request') : 'Choose a direction'));
     if (mode !== 'fixture') section.append(el('p', p.prompt));
     else if (p.kind === 'approval') section.append(el('p', 'Run the scripted sample? This is a test, not a generated image.'));
     if (t.answerAttempt?.requestId === p.id) {
@@ -225,7 +232,6 @@ function renderPending(t: Turn, p: Pending) {
     }
     if (p.kind === 'approval') {
         if(mode==='local') section.append(el('p','Runs on this device’s CPU. No cloud credits used.','tiny'));
-        else if(mode==='live') section.append(el('p','Approval may use fal credits for one or more model runs.','tiny'));
         const actions = el('div', '', 'answer-actions');
         for (const decision of p.accepted_answers)
             actions.append(button(decision === 'approve' ? 'Approve generation' : 'Decline', () => void answer(t, p, { kind: 'approval', decision }), decision === 'approve' ? 'primary' : 'secondary'));
@@ -249,7 +255,7 @@ function renderPending(t: Turn, p: Pending) {
     pendingEl.append(section);
 }
 async function answer(t: Turn, p: Pending, value: Answer) { if (busy || t.answerAttempt)
-    return; if (mode==='live' && value.kind==='approval' && value.decision==='approve' && !confirm('Approve this potentially billable action? Confirm that your fal budget and model are acceptable.')) return; t.answerAttempt = t.answerAttempt ?? { key: crypto.randomUUID(), requestId: p.id, answer: value }; await retrySaved(t); }
+    return; t.answerAttempt = t.answerAttempt ?? { key: crypto.randomUUID(), requestId: p.id, answer: value }; await retrySaved(t); }
 async function retrySaved(t: Turn) { if (busy || !t.answerAttempt)
     return; busy = true; error = ''; const attempt = t.answerAttempt; persist(); try {
     const v = await api<JobView>(`/api/jobs/${t.key}/answer`, attempt);
@@ -286,8 +292,12 @@ finally {
     if(!wasFinished && finished(t.snapshot))requestAnimationFrame(()=>thread.lastElementChild?.scrollIntoView({block:'end',behavior:'smooth'}));
 } }
 $('composer').addEventListener('submit', async (e) => { e.preventDefault(); if (!ready || busy || readingAttachment || archived() || locked() || mode === 'preview' || remaining===0 || !prompt.value.trim() || draftText().length>PROMPT_LIMIT)
-    return; if (mode === 'live' && history.chats.some(c => isArchived(c, session) && c.turns.some(t => !finished(t.snapshot))) && !confirm('A saved task from a previous server session is unresolved. Check fal history to avoid duplicate spending before continuing. Have you checked?')) return; if (mode === 'live' && !confirm('This sends your prompt and attached image to fal. Generation may cost money. Continue?'))
-    return; busy = true; error = ''; const r: RequestInput = { key: crypto.randomUUID(), prompt: draftText(), consent: true, conversation: active()?.snapshot?.fal.conversation_id, artifact, image }; const t: Turn = { key: r.key, prompt: r.prompt, state: 'submitting', startedAt: Date.now(), attachment: attachmentName || undefined }; const chat = current(); if (!chat) { busy = false; return; } chat.session = session; if (!turns.length) chat.title = titleFor(r.prompt); chat.updated = Date.now(); turns.push(t); persist(); const oldReference=referenceUrl; clearDraft(); render(); try {
+    return;
+    if (mode === 'live' && !checkedPreviousSession && history.chats.some(c => isArchived(c, session) && c.turns.some(t => !finished(t.snapshot)))) {
+        const n=el('div','An earlier request may still be running. Check its status in fal history before starting another.','notice');
+        n.append(button("I've checked, continue",()=>{checkedPreviousSession=true; (composer as HTMLFormElement).requestSubmit();})); statusEl.replaceChildren(n); return;
+    }
+    busy = true; error = ''; const r: RequestInput = { key: crypto.randomUUID(), prompt: draftText(), consent: true, conversation: active()?.snapshot?.fal.conversation_id, artifact, image }; const t: Turn = { key: r.key, prompt: r.prompt, state: 'submitting', startedAt: Date.now(), attachment: attachmentName || undefined }; const chat = current(); if (!chat) { busy = false; return; } chat.session = session; if (!turns.length) chat.title = titleFor(r.prompt); chat.updated = Date.now(); turns.push(t); persist(); const oldReference=referenceUrl; clearDraft(); render(); try {
     update(t, await api<JobView>('/api/jobs', r));
 }
 catch (e) {
@@ -357,8 +367,8 @@ try {
     }>('/api/config');
     mode = config.mode; localModel=config.localModel??localModel; remaining=config.remaining; session = config.sessionId; $('fixture-tools').hidden=mode!=='fixture'; $('mode').classList.toggle('fixture',mode==='fixture'); $('mode').classList.toggle('ready',mode==='live'||mode==='local');
     restore(); ready = true; persist();
-    $('mode').textContent = mode === 'live' ? 'Live · metered' : mode === 'fixture' ? 'TEST FIXTURE' : mode==='local'?(localModel.startsWith('Realistic')?'Local · Realistic Vision':'Local · SD 1.5'):'Preview · no spend';
-    $('note').textContent = mode === 'preview' ? 'Generation is disabled in preview mode.' : mode === 'fixture' ? 'Scripted UI scenarios use static sample media. No AI calls or credits.' : mode==='local'?'Real image generation runs on the local CPU, without fal credits. Add an Avoid: line for negative prompts.':'Generation requires approval and may use fal credits. Image uploads go to fal. Style and aspect are preferences.';
+    $('mode').textContent = mode === 'live' ? 'Studio' : mode === 'fixture' ? 'TEST FIXTURE' : mode==='local'?(localModel.startsWith('Realistic')?'Local · Realistic Vision':'Local · SD 1.5'):'Preview · no spend';
+    $('note').textContent = mode === 'preview' ? 'Generation is disabled in preview mode.' : mode === 'fixture' ? 'Scripted UI scenarios use static sample media. No AI calls or credits.' : mode==='local'?'Real image generation runs on the local CPU, without fal credits. Add an Avoid: line for negative prompts.':'Create sends your prompt and any reference image to fal. Requests use the workspace’s assigned credits.';
 }
 catch {
     error = 'Could not connect to the server.';
