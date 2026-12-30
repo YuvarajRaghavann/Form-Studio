@@ -1,23 +1,89 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f5f0"><title>Form Studio · Make ideas visible</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f9f9f8">
+  <title>Form Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
 <body>
 <aside id="sidebar" aria-label="Conversation history">
-  <div class="sidebar-head"><a class="brand" href="/" aria-label="Form Studio home"><span class="mark" aria-hidden="true">✳</span><span>form<span class="muted"> / studio</span></span></a><button id="sidebar-close" class="icon-btn" type="button" aria-label="Close history">×</button></div>
-  <button id="sidebar-new" class="primary" type="button">＋ New conversation</button>
-  <label class="search"><span aria-hidden="true">⌕</span><input id="search-chats" placeholder="Find a conversation" aria-label="Find a conversation" type="search"></label>
-  <div class="sidebar-label">YOUR CONVERSATIONS <span id="chat-count"></span></div><nav id="chat-list" aria-label="Saved chats"></nav>
-  <div class="sidebar-foot"><span class="local-dot"></span> Local workspace<br><small>History stays in this browser. · Workspace 0.2.2</small></div>
-</aside><button id="sidebar-backdrop" aria-label="Close history" type="button"></button>
+  <div class="sidebar-head">
+    <a class="brand" href="/" aria-label="Form Studio home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M5 5h18v5H10v5h11v5H10v3H5V5Z" fill="currentColor"/></svg></span><span>form<span class="brand-accent">.</span></span></a>
+    <button id="sidebar-close" class="icon-btn" type="button" aria-label="Close history">×</button>
+  </div>
+  <button id="sidebar-new" class="primary" type="button"><span aria-hidden="true">+</span> New conversation</button>
+  <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg><input id="search-chats" placeholder="Search conversations" aria-label="Find a conversation" type="search"></label>
+  <div class="sidebar-label">History <span id="chat-count"></span></div>
+  <nav id="chat-list" aria-label="Saved chats"></nav>
+  <div class="sidebar-foot"><span class="local-dot"></span> History saved on this device</div>
+</aside>
+<button id="sidebar-backdrop" aria-label="Close history" type="button"></button>
 <div class="workspace">
-<header><div class="header-left"><button id="sidebar-toggle" type="button" class="icon-btn" aria-controls="sidebar" aria-label="Toggle history" aria-expanded="false">☰</button><span class="header-title" id="chat-title">Creative studio</span></div><div class="header-right"><span id="mode" class="pill">Connecting…</span><button id="theme" type="button" class="icon-btn" aria-label="Switch to dark theme">☾</button><button id="new" type="button" class="secondary">＋ New chat</button></div></header>
-<main>
-<section id="welcome" class="welcome"><div class="eyebrow"><span class="local-dot"></span> A CREATIVE SPACE FOR EVERY IDEA</div><h1>Make ideas<br>visible<span class="accent">.</span></h1><p>Describe what you imagine. Form works out the creative details, then brings your direction to life.</p><div class="examples-label">START WITH AN IDEA</div><div class="examples">
-<button data-prompt="Professional catalog photograph of one cobalt blue ceramic mug with one handle, centered against a plain seamless warm cream background, soft studio lighting, realistic ceramic glaze, no other objects."><span class="example-art art-product" aria-hidden="true"><i></i></span><span class="example-copy"><small>01 / PRODUCT</small><strong>Design a product shot</strong><span>Studio lighting, editorial detail</span></span><b>↗</b></button>
-<button data-prompt="Create a minimalist botanical poster featuring a single orange poppy with generous negative space."><span class="example-art art-concept" aria-hidden="true"><i></i></span><span class="example-copy"><small>02 / CONCEPT</small><strong>Explore a visual idea</strong><span>Posters, textures, visual studies</span></span><b>↗</b></button>
-<button data-prompt="Create an atmospheric image of a tiny cabin among misty pine trees at dusk."><span class="example-art art-scene" aria-hidden="true"><i></i></span><span class="example-copy"><small>03 / SCENE</small><strong>Bring a scene to life</strong><span>Atmosphere and storytelling</span></span><b>↗</b></button>
-</div><p class="welcome-note">Start with text or attach a reference image. No model expertise required.</p></section>
-<section id="thread" aria-label="Conversation"></section><div id="status" role="status" aria-live="polite"></div><section id="pending" aria-label="Agent questions"></section>
-</main>
-<footer><div class="composer-wrap"><div id="attachment" hidden></div><form id="composer"><div class="composer-heading"><span id="compose-mode">Describe an idea</span><span id="prompt-count">0 / 2000</span></div><label class="sr-only" for="prompt">Describe your creative idea</label><textarea id="prompt" placeholder="What would you like to create?" rows="2" maxlength="2000" required></textarea><div class="tools"><label class="attach" for="file">＋ Image<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><label class="select-wrap"><span class="sr-only">Aspect ratio preference</span><select id="ratio"><option value="">Aspect · Auto</option><option value="square 1:1">Square · 1:1</option><option value="portrait 9:16">Portrait · 9:16</option><option value="landscape 16:9">Landscape · 16:9</option><option value="portrait 4:5">Portrait · 4:5</option></select></label><label class="select-wrap"><span class="sr-only">Creative style preference</span><select id="style"><option value="">Style · Auto</option><option>Photorealistic</option><option>Cinematic</option><option>Illustration</option><option>Minimal</option></select></label><span class="tool-spacer"></span><button id="send" type="submit" class="primary">Create <span aria-hidden="true">↑</span></button></div></form><div class="footnote" id="note">Generation requires approval. No automatic retries.</div><div id="turn-budget" class="footnote" role="status"></div><div id="fixture-tools" hidden><button type="button" data-test-prompt="[clarify] Create a visual for my new brand">Test clarification</button><button type="button" data-test-prompt="[failure] Create one image">Test failure</button><button type="button" data-test-prompt="[recover] Create one image">Test answer recovery</button><span>Fixture scenarios only</span></div></div></footer>
-</div><dialog id="image-dialog" aria-label="Full image preview"><div class="dialog-head"><strong>Image preview</strong><div class="dialog-actions"><a id="dialog-save" class="secondary" target="_blank" rel="noopener noreferrer">Open / save</a><button id="close-image" class="secondary" type="button">Close</button></div></div><img id="full-image" alt="Full size image preview"><p id="preview-caption" class="tiny"></p></dialog><div id="toast" role="status" hidden></div>
-</body></html>
+  <header>
+    <div class="header-left">
+      <button id="sidebar-toggle" type="button" class="icon-btn" aria-controls="sidebar" aria-label="Toggle history" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+      <span class="header-title" id="chat-title">Creative studio</span>
+    </div>
+    <div class="header-right">
+      <details id="workspace-info" class="workspace-info">
+        <summary id="mode" class="pill" aria-label="Workspace mode and details">Connecting…</summary>
+        <div class="info-sheet">
+          <div class="info-title">Workspace details</div>
+          <p id="note"></p>
+          <p id="turn-budget" role="status"></p>
+          <div id="fixture-tools" hidden aria-label="Test scenarios">
+            <span>Test scenarios</span>
+            <button type="button" data-test-prompt="[clarify] Create a visual for my new brand">Test clarification</button>
+            <button type="button" data-test-prompt="[failure] Create one image">Test failure</button>
+            <button type="button" data-test-prompt="[recover] Create one image">Test answer recovery</button>
+          </div>
+          <a href="https://github.com/YuvarajRaghavann/Form-Studio#testing" target="_blank" rel="noopener noreferrer">Technical details ↗</a>
+        </div>
+      </details>
+      <button id="theme" type="button" class="icon-btn" aria-label="Switch to dark theme">☾</button>
+      <button id="new" type="button" class="icon-btn" aria-label="New chat" title="New chat">＋</button>
+    </div>
+  </header>
+  <main>
+    <section id="welcome" class="welcome">
+      <div class="welcome-mark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M5 5h18v5H10v5h11v5H10v3H5V5Z" fill="currentColor"/></svg></div>
+      <h1>What will you create?</h1>
+      <p>Start with an idea or an image.</p>
+    </section>
+    <section id="thread" aria-label="Conversation"></section>
+    <div id="status" role="status" aria-live="polite"></div>
+    <section id="pending" aria-label="Agent questions"></section>
+  </main>
+  <footer>
+    <div class="composer-wrap">
+      <div id="attachment" hidden></div>
+      <form id="composer">
+        <div class="composer-heading"><span id="compose-mode">Describe an idea</span><span id="prompt-count">0 / 2000</span></div>
+        <label class="sr-only" for="prompt">Describe your creative idea</label>
+        <textarea id="prompt" placeholder="Describe the image you have in mind…" rows="2" maxlength="2000" required></textarea>
+        <div class="tools">
+          <label class="attach" for="file" title="Attach a reference image"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m3 17 5-4 4 3 3-4 6 5"/></svg><span>Attach</span><input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <label class="select-wrap"><span class="sr-only">Aspect ratio preference</span><select id="ratio"><option value="">Aspect · Auto</option><option value="square 1:1">Square · 1:1</option><option value="portrait 9:16">Portrait · 9:16</option><option value="landscape 16:9">Landscape · 16:9</option><option value="portrait 4:5">Portrait · 4:5</option></select></label>
+          <label class="select-wrap"><span class="sr-only">Creative style preference</span><select id="style"><option value="">Style · Auto</option><option>Photorealistic</option><option>Cinematic</option><option>Illustration</option><option>Minimal</option></select></label>
+          <span class="tool-spacer"></span>
+          <button id="send" type="submit" class="primary">Create <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 12 6-6 6 6M12 6v12"/></svg></button>
+        </div>
+      </form>
+      <div id="suggestions" class="suggestions" aria-label="Starter ideas">
+        <button data-prompt="Professional catalog photograph of one cobalt blue ceramic mug with one handle, centered against a plain seamless warm cream background, soft studio lighting, realistic ceramic glaze, no other objects."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="3"/></svg>Design a product shot</button>
+        <button data-prompt="Create a minimalist botanical poster featuring a single orange poppy with generous negative space."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Explore a visual idea</button>
+        <button data-prompt="Create an atmospheric image of a tiny cabin among misty pine trees at dusk."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m3 19 6-12 4 7 3-5 5 10H3Z"/><circle cx="18" cy="5" r="2"/></svg>Bring a scene to life</button>
+      </div>
+    </div>
+  </footer>
+</div>
+<dialog id="image-dialog" aria-label="Full image preview">
+  <div class="dialog-head"><strong>Image preview</strong><div class="dialog-actions"><a id="dialog-save" class="secondary" target="_blank" rel="noopener noreferrer">Open / save</a><button id="close-image" class="icon-btn" type="button" aria-label="Close">×</button></div></div>
+  <img id="full-image" alt="Full size image preview"><p id="preview-caption" class="tiny"></p>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
