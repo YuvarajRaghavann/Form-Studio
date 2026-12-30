@@ -1,18 +1,18 @@
 # Form Studio
 
-A deliberately small, chat-based creative studio for the GoStudio.ai Product Engineering Internship assessment. **fal SDK integration implemented; actual fal generation remains unverified.** This release includes a separately labeled Realistic Vision (Stable Diffusion 1.5 family) CPU fallback that does not call fal. The supplied Notion assignment was reviewed. It requires a genuine end-to-end image or video result, a reviewer-accessible Git repository, README and one-page write-up. Demo video and live link are optional.
+A deliberately small, chat-based creative studio for the GoStudio.ai Product Engineering Internship assessment. **fal SDK integration implemented; actual fal generation remains unverified.** This release includes a separately labeled Realistic Vision (Stable Diffusion 1.5 family) CPU fallback that does not call fal. The supplied Notion assignment was reviewed. It requires a genuine end-to-end image or video result, a reviewer-accessible Git repository, README and one-page write-up. The latest submission instructions require the Git repository, a demonstration video link, and a reviewer-accessible live deployment with login information supplied separately. Image-only V1 is accepted.
 
 ## V1 / V2
 
 | V1: implemented (fal live generation pending) | V2: deliberately deferred |
 | --- | --- |
 | Image-focused chat and real fal Agent SDK adapter | Video generation, only after cost and latency measurement |
-| Agent questions and generation approvals; separate local model with explicit approval | Durable server-side job store and accounts |
+| One-click generation; essential clarifications and provider-required review only | Durable server-side job store and accounts |
 | Provider status polling with observed stages, image cards and artifact refinement | Richer plans, cost estimates and per-user quotas |
 | Attach a PNG, JPEG or WebP; searchable local chats, rename/delete, image previews, composer preferences and themes | Upload lifecycle controls, durable asset library |
 | Server-only credentials, opt-in live mode, bounded turn count, request deduplication | Production-grade cancellation, observability, security and accessibility audits |
 
-The assignment’s first milestone is **one genuine prompt → fal Agent → returned image**. No paid fal generation was executed here; the SDK connection is implemented and typechecked, but real fal media is unverified. The separate local mode runs a real pretrained image generator on CPU; it is not a fal result and does not replace the assignment requirement. Fixture mode is static and never counts as real generated media.
+The assignment’s first milestone is **one genuine prompt → fal Agent → returned image**. The candidate-authorized hosted fal session received a genuine agent response; a completed image has not yet been independently verified. The SDK integration is implemented and typechecked. The separate local mode runs a real pretrained image generator on CPU; it is not a fal result and does not replace the assignment requirement. Fixture mode is static and never counts as real generated media.
 
 ## Actual local image generation (separate from fal)
 
@@ -146,8 +146,8 @@ The adapter follows the official SDK's request/response types. The internal stru
 | Candidate | Quality / latency expectation | Documented reference price | Decision |
 | --- | --- | --- | --- |
 | FLUX.1 Schnell `fal-ai/flux/schnell` | Fast draft generation, good for simple concepts; fine text and detailed fidelity need testing | $0.003/MP | Preferred text-to-image model for the first low-cost test |
-| FLUX.2 Klein 9B Edit `fal-ai/flux-2/klein/9b/edit` | Natural-language image edits, identity/fidelity need testing | $0.022 example, 1 MP input + 1 MP output | Candidate for editing; agent can choose an available edit model |
-| Kling v3 Standard I2V | More complex motion and longer waits expected | $0.084/s without audio; $0.42 for 5s | V2 only |
+| Nano Banana 2.1 Edit `google/nano-banana-2.1/edit` | Natural-language image edits; identity/fidelity need testing | Verify with provider | Allowed candidate for image editing |
+| Video generation | More complex motion and longer waits expected | Not applicable to this candidate key | Deferred to V2 |
 
 The agent is given a **preference**, not a guarantee of the actual endpoint. Account-level model allowlists are stronger. Record the actual model, output quality, latency, failed attempts and provider cost in `docs/verification.md` when you have authorization. Reliability is unknown until live checks; no benchmark numbers have been fabricated.
 
@@ -159,7 +159,7 @@ Official references (reviewed 2026-12-28):
 - [Generation settings](https://fal.ai/docs/documentation/agent/sdk/settings)
 - [Agent pricing](https://fal.ai/docs/documentation/agent/access-and-pricing)
 - [fal CDN](https://fal.ai/docs/documentation/model-apis/fal-cdn)
-- [FLUX Schnell](https://fal.ai/models/fal-ai/flux/schnell), [Klein edit](https://fal.ai/models/fal-ai/flux-2/klein/9b/edit), [Kling v3](https://fal.ai/models/fal-ai/kling-video/v3/standard/image-to-video/api)
+- [FLUX Schnell](https://fal.ai/models/fal-ai/flux/schnell), [Nano Banana 2.1 edit](https://fal.ai/models/google/nano-banana-2.1/edit)
 
 ## Testing
 
@@ -175,7 +175,7 @@ python -m pip install playwright
 python tests/browser_check.py
 ```
 
-Current 0.2.2 checks: install and lockfile, strict typecheck, actual SDK type verification, ESLint, build, 21 unit tests, 12 HTTP fixture scenario groups and 10 browser fixture scenario groups passed on Linux. Local real-model evidence is tracked separately below and in `docs/verification.md`. Live fal tests: **0**.
+Current checks: install and lockfile, strict typecheck, actual SDK type verification, ESLint, build, 22 unit tests, HTTP and browser fixture scenarios, reviewer login, and eight mocked-live desktop/mobile browser scenarios passed on Linux. Mocked-live checks do not establish real generation. Local real-model evidence is tracked separately below and in `docs/verification.md`. A live fal agent response was observed on the hosted app; completed media and measured latency remain unverified.
 
 ## Deployment
 
@@ -188,7 +188,7 @@ Store secrets in platform environment variables, never in the repo or frontend. 
 
 ## Known limitations
 
-- The live SDK is alpha; package installation and static SDK compatibility passed on the user’s earlier local version; live API access, actual generated media and image storage permissions are not verified.
+- The live SDK is alpha; package installation and static SDK compatibility passed on the user’s earlier local version; live agent responses have been observed, but completed generated media and image storage permissions are not yet verified.
 - A prompt preference is not a hard spend or modality limit. Live mode is off by default and is unsuitable for unrestricted public traffic.
 - Browser history is device-local, separated by preview/fixture/fal live/local mode, and supports multiple conversations. Earlier single-chat data is migrated as read-only. Jobs and idempotency are process-local; after a server restart, saved chats are readable but cannot be continued. Check unresolved live jobs in fal’s dashboard before starting a fresh chat. Local deletion does not delete fal data. Unknown submission status deliberately blocks new jobs; this avoids blind paid retries but requires manual recovery. No automatic resubmission, cancellation or durable cross-restart resume in V1.
 - File size, MIME and signature checks are not full image decoding or malware detection. Remote URLs can expire. Model output is plain text; no unsafe Markdown/HTML rendering. The app accepts one reference at a time.
