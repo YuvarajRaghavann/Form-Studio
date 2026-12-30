@@ -184,7 +184,7 @@ A single Node web service (e.g. Render) or the included Dockerfile can serve For
 - **Public, no-credit preview:** leave `LIVE_ENABLED=false`, `LOCAL_ENABLED=false`, and `TEST_FIXTURE=false`; omit or clear `STUDIO_PASSWORD`. The interface is accessible without a login, but there is no provider, job execution or image upload; generation is disabled. Setting a preview password remains optional (at least 16 characters when remotely bound).
 - **Protected generation/demo modes:** live mode always requires a strong password of at least 16 characters; remotely bound fixture and local modes require one too. Never share an ungated live endpoint. Enable live only for an approved, controlled session with fal spending controls. Never deploy the local model to untrusted public users.
 
-Store secrets in platform environment variables, never in the repo or frontend. Use HTTPS for HTTP Basic auth. Configure one instance; in-memory state is not shared across replicas. Hosting cost and availability must be checked before provisioning.
+Store secrets in platform environment variables, never in the repo or frontend. Protected deployments open a branded sign-in form: login ID `studio`, password supplied privately by the owner. Browser sessions expire after two hours, use HttpOnly/SameSite=Strict cookies (Secure on remote HTTPS), and are invalidated on sign-out or server restart. HTTP Basic remains available for API tests. Failed login attempts are limited per process; the cookie and Origin checks protect browser mutations. Use HTTPS for all remote access. Configure one instance; in-memory session and job state is not shared across replicas. Hosting cost and availability must be checked before provisioning.
 
 ## Known limitations
 

@@ -228,3 +228,5 @@ main{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:
 @media(max-height:600px){.new-chat main{margin-top:12px}.new-chat footer{margin-bottom:12px}}
 /* The welcome section must retain its content height within the centered flex layout. */
 .new-chat main{flex:0 0 auto}
+
+.reviewer-logout{margin-top:12px}.reviewer-logout button{width:100%;font-size:12px}

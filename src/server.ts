@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { createHash, timingSafeEqual, randomUUID } from 'node:crypto';
+import { createHash, timingSafeEqual, randomUUID, randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { parseRequest, buildRequest, imageBlob, validateAnswer, publicSnapshot, terminal, validKey, InputError, type Snapshot, type Provider } from './core.js';
 import { liveProvider } from './provider.js';
@@ -60,10 +60,76 @@ catch {
     throw new InputError('Invalid JSON.');
 } }
 function view(j: Job) { return { key: j.key, state: j.state, remaining: Math.max(0, max - submissions), snapshot: j.snapshot ? publicSnapshot(j.snapshot, mode==='local') : null }; }
-function authed(req: IncomingMessage) { if (!password)
-    return true; const token = req.headers.authorization ?? ''; const expected = 'Basic ' + Buffer.from('studio:' + password).toString('base64'); return timingSafeEqual(Buffer.from(hash(token)), Buffer.from(hash(expected))); }
+// Single reviewer account. Session tokens never enter the page or browser storage.
+const cookieName = remote ? '__Host-form_session' : 'form_session';
+const sessionTtl = 2 * 60 * 60 * 1000;
+const sessions = new Map<string, number>();
+const maximumSessions = 64;
+const failures: number[] = [];
+const loginWindow = 60_000;
+const maxFailures = 8;
+function equal(a: string, b: string) { return timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b))); }
+function basicAuth(req: IncomingMessage) {
+    const header = req.headers.authorization;
+    return typeof header === 'string' && equal(header, 'Basic ' + Buffer.from('studio:' + password).toString('base64'));
+}
+function cookieToken(req: IncomingMessage) {
+    const matches = (req.headers.cookie ?? '').split(';').map(value => value.trim()).filter(value => value.startsWith(cookieName+'='));
+    const token = matches.length === 1 ? matches[0]!.slice(cookieName.length+1) : '';
+    return /^[a-f0-9]{64}$/.test(token) ? token : undefined;
+}
+function sessionAuth(req: IncomingMessage) {
+    const token = cookieToken(req);
+    if (!token) return false;
+    const id = hash(token), expiry = sessions.get(id);
+    if (!expiry || expiry <= Date.now()) { sessions.delete(id); return false; }
+    return true;
+}
+function issueCookie(res: ServerResponse, token: string, maxAge: number) {
+    res.setHeader('Set-Cookie', cookieName+'='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(remote?'; Secure':''));
+}
+function createSession(req: IncomingMessage, res: ServerResponse) {
+    const previous = cookieToken(req);
+    if (previous) sessions.delete(hash(previous));
+    for (const [id, expiry] of sessions) if (expiry <= Date.now()) sessions.delete(id);
+    while (sessions.size >= maximumSessions) sessions.delete(sessions.keys().next().value!);
+    const token = randomBytes(32).toString('hex');
+    sessions.set(hash(token), Date.now()+sessionTtl);
+    issueCookie(res, token, sessionTtl/1000);
+}
+function throttled() {
+    while (failures[0] !== undefined && failures[0] <= Date.now()-loginWindow) failures.shift();
+    return failures.length >= maxFailures;
+}
+function markFailure() { if (!throttled()) failures.push(Date.now()); }
 function sameOrigin(origin: string, requestHost: string | undefined) {
     try { const url = new URL(origin); return (url.protocol === 'http:' || url.protocol === 'https:') && url.host === requestHost; } catch { return false; }
+}
+function sameBrowserOrigin(req: IncomingMessage) {
+    const origin = req.headers.origin;
+    if (!origin || !sameOrigin(origin, req.headers.host)) return false;
+    return new URL(origin).protocol === (remote ? 'https:' : 'http:');
+}
+function redirectHome(res: ServerResponse) {
+    res.writeHead(303, {Location:'/', 'Cache-Control':'no-store'}); res.end();
+}
+async function loginPage(res: ServerResponse, status = 200, message = '') {
+    const page = await readFile(resolve('public/login.html'),'utf8');
+    res.writeHead(status, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+    res.end(page.replace('<!--LOGIN_ERROR-->', message ? '<p class="login-error" role="alert">'+message+'</p>' : ''));
+}
+async function loginFields(req: IncomingMessage) {
+    if (req.headers['content-type']?.split(';')[0]?.trim() !== 'application/x-www-form-urlencoded')
+        throw new InputError('Invalid sign-in request.');
+    let size = 0; const chunks: Buffer[] = [];
+    for await (const chunk of req) {
+        const data = Buffer.from(chunk); size += data.length;
+        if (size > 4096) throw new InputError('Invalid sign-in request.');
+        chunks.push(data);
+    }
+    const fields = new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+    if (fields.getAll('username').length!==1 || fields.getAll('password').length!==1) throw new InputError('Invalid sign-in request.');
+    return {username:fields.get('username') ?? '', password:fields.get('password') ?? ''};
 }
 const assets: Record<string, [
     string,
@@ -72,18 +138,52 @@ const assets: Record<string, [
 createServer(async (req, res) => {
     try {
         res.setHeader('X-Content-Type-Options', 'nosniff');
-        res.setHeader('Referrer-Policy', 'no-referrer');
+        // Same-origin forms must send a usable Origin; cross-origin referrers remain suppressed.
+        res.setHeader('Referrer-Policy', 'same-origin');
         res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' https: data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-        if (!authed(req)) {
-            res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Form Studio"' });
-            res.end('Authentication required');
-            return;
-        }
         const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-        if (req.method === 'POST' && req.headers.origin && !sameOrigin(req.headers.origin, req.headers.host)) {
-            json(res, 403, { error: 'Cross-origin request denied.' });
+        res.setHeader('Cache-Control','no-store');
+        if (password && req.method==='GET' && path==='/login.css') {
+            res.writeHead(200, {'Content-Type':'text/css; charset=utf-8'});
+            res.end(await readFile(resolve('public/login.css')));
             return;
         }
+        if (password && req.method==='POST' && path==='/login') {
+            if (!sameBrowserOrigin(req)) { json(res,403,{error:'Cross-origin sign-in denied.'}); return; }
+            if (throttled()) { res.setHeader('Retry-After','60'); await loginPage(res,429,'Too many attempts. Please wait a minute and try again.'); return; }
+            const fields = await loginFields(req);
+            const usernameMatches = equal(fields.username,'studio'), passwordMatches = equal(fields.password,password);
+            if (!usernameMatches || !passwordMatches) { markFailure(); await loginPage(res,401,'Invalid login ID or password. Please try again.'); return; }
+            failures.length=0;
+            createSession(req,res); redirectHome(res); return;
+        }
+        const signedIn = password ? sessionAuth(req) : false;
+        let authorized = !password || signedIn;
+        if (!authorized && req.headers.authorization) {
+            if (throttled()) { res.setHeader('Retry-After','60'); json(res,429,{error:'Too many attempts. Try again shortly.'}); return; }
+            authorized = basicAuth(req);
+            if (!authorized) markFailure();
+        }
+        if (!authorized) {
+            // Browser navigation gets a branded form, not a native Basic dialog.
+            // CLI/API clients retain the established Basic challenge.
+            if (req.method==='GET' && (path==='/' || path==='/login') &&
+                (path==='/login' || req.headers.accept?.includes('text/html') || req.headers['sec-fetch-mode']==='navigate')) {
+                await loginPage(res); return;
+            }
+            if (!req.headers['sec-fetch-mode']) res.setHeader('WWW-Authenticate','Basic realm="Form Studio"');
+            json(res,401,{error:'Authentication required.'}); return;
+        }
+        if (req.method === 'POST' && (signedIn ? !sameBrowserOrigin(req) : (req.headers.origin && !sameOrigin(req.headers.origin,req.headers.host)))) {
+            json(res,403,{error:'Cross-origin request denied.'}); return;
+        }
+        if (password && req.method==='POST' && path==='/logout') {
+            if (!sameBrowserOrigin(req)) { json(res,403,{error:'Cross-origin sign-out denied.'}); return; }
+            const token = cookieToken(req);
+            if (token) sessions.delete(hash(token));
+            issueCookie(res,'',0); redirectHome(res); return;
+        }
+        if (password && path==='/login' && req.method==='GET') { redirectHome(res); return; }
         if (req.method === 'GET' && path === '/api/config') {
             json(res, 200, { mode, sessionId, remaining: Math.max(0, max - submissions), ...(mode==='local'?{localModel:modelName(localProfile)}:{}) });
             return;
@@ -219,7 +319,9 @@ createServer(async (req, res) => {
             const [file, type] = assets[path];
             const data = await readFile(resolve(file));
             res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
-            res.end(data);
+            if(path==='/' && signedIn) {
+                res.end(data.toString('utf8').replace('<!--REVIEWER_LOGOUT-->', '<form class="reviewer-logout" method="post" action="/logout"><button class="secondary" type="submit">Sign out</button></form>'));
+            } else res.end(data);
             return;
         }
         json(res, 404, { error: 'Not found.' });

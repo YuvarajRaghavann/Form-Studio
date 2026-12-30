@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f9f9f8">
+<title>Sign in · Form Studio</title>
+<link rel="stylesheet" href="/login.css">
+</head>
+<body>
+<main class="login-card">
+  <a class="brand" href="/" aria-label="Form Studio home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M5 5h18v5H10v5h11v5H10v3H5V5Z" fill="currentColor"/></svg></span>form<span class="accent">.</span></a>
+  <h1>Welcome to Form Studio.</h1>
+  <p class="subtitle">Sign in with your reviewer access to explore the creative workspace.</p>
+  <!--LOGIN_ERROR-->
+  <form method="post" action="/login">
+    <label for="username">Login ID</label>
+    <input id="username" name="username" type="text" value="studio" autocomplete="username" required maxlength="80">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="512">
+    <button type="submit">Sign in <span aria-hidden="true">↗</span></button>
+  </form>
+  <p class="foot">Private assessment workspace · Authorized reviewers only</p>
+</main>
+</body>
+</html>
