@@ -1,10 +1,10 @@
 # Form Studio
 
-A deliberately small, chat-based creative studio for the GoStudio.ai Product Engineering Internship assessment. **fal SDK integration implemented; actual fal generation remains unverified.** This release includes a separately labeled Realistic Vision (Stable Diffusion 1.5 family) CPU fallback that does not call fal. The supplied Notion assignment was reviewed. It requires a genuine end-to-end image or video result, a reviewer-accessible Git repository, README and one-page write-up. The latest submission instructions require the Git repository, a demonstration video link, and a reviewer-accessible live deployment with login information supplied separately. Image-only V1 is accepted.
+A deliberately small, chat-based creative studio for the GoStudio.ai Product Engineering Internship assessment. **Verified real fal image generation through the hosted application backend.** This release includes a separately labeled Realistic Vision (Stable Diffusion 1.5 family) CPU fallback that does not call fal. The supplied Notion assignment was reviewed. It requires a genuine end-to-end image or video result, a reviewer-accessible Git repository, README and one-page write-up. The latest submission instructions require the Git repository, a demonstration video link, and a reviewer-accessible live deployment with login information supplied separately. Image-only V1 is accepted.
 
 ## V1 / V2
 
-| V1: implemented (fal live generation pending) | V2: deliberately deferred |
+| V1: implemented (live text-to-image verified) | V2: deliberately deferred |
 | --- | --- |
 | Image-focused chat and real fal Agent SDK adapter | Video generation, only after cost and latency measurement |
 | One-click generation; essential clarifications and provider-required review only | Durable server-side job store and accounts |
@@ -12,7 +12,7 @@ A deliberately small, chat-based creative studio for the GoStudio.ai Product Eng
 | Attach a PNG, JPEG or WebP; searchable local chats, rename/delete, image previews, composer preferences and themes | Upload lifecycle controls, durable asset library |
 | Server-only credentials, opt-in live mode, bounded turn count, request deduplication | Production-grade cancellation, observability, security and accessibility audits |
 
-The assignment’s first milestone is **one genuine prompt → fal Agent → returned image**. The candidate-authorized hosted fal session received a genuine agent response; a completed image has not yet been independently verified. The SDK integration is implemented and typechecked. The separate local mode runs a real pretrained image generator on CPU; it is not a fal result and does not replace the assignment requirement. Fixture mode is static and never counts as real generated media.
+The assignment’s first milestone is **one genuine prompt → fal Agent → returned image**. In a controlled test through the hosted application's authenticated job API, a single FLUX Schnell prompt completed on 2026-12-30 in 11.1 seconds (client submission to observed completed response), returning one verified 1024 × 1024 JPEG. No extra approval or clarification was requested. This is one observed run, not a benchmark; browser rendering of the new live result and editing remain to be confirmed. The separate local mode runs a real pretrained image generator on CPU; it is not a fal result and does not replace the assignment requirement. Fixture mode is static and never counts as real generated media.
 
 ## Actual local image generation (separate from fal)
 
@@ -149,7 +149,7 @@ The adapter follows the official SDK's request/response types. The internal stru
 | Nano Banana 2.1 Edit `google/nano-banana-2.1/edit` | Natural-language image edits; identity/fidelity need testing | Verify with provider | Allowed candidate for image editing |
 | Video generation | More complex motion and longer waits expected | Not applicable to this candidate key | Deferred to V2 |
 
-The agent is given a **preference**, not a guarantee of the actual endpoint. Account-level model allowlists are stronger. Record the actual model, output quality, latency, failed attempts and provider cost in `docs/verification.md` when you have authorization. Reliability is unknown until live checks; no benchmark numbers have been fabricated.
+The agent is given a **preference**, not a guarantee of the actual endpoint. Account-level model allowlists are stronger. Record the actual model, output quality, latency, failed attempts and provider cost in `docs/verification.md` when you have authorization. The single hosted FLUX Schnell test returned a valid 1024 × 1024 JPEG in 11.1 seconds; broader reliability, latency distribution and actual billed amount remain unmeasured.
 
 Official references (reviewed 2026-12-28):
 - [Agent SDK](https://fal.ai/docs/documentation/agent/sdk)
@@ -175,7 +175,7 @@ python -m pip install playwright
 python tests/browser_check.py
 ```
 
-Current checks: install and lockfile, strict typecheck, actual SDK type verification, ESLint, build, 22 unit tests, HTTP and browser fixture scenarios, reviewer login, and eight mocked-live desktop/mobile browser scenarios passed on Linux. Mocked-live checks do not establish real generation. Local real-model evidence is tracked separately below and in `docs/verification.md`. A live fal agent response was observed on the hosted app; completed media and measured latency remain unverified.
+Current checks: install and lockfile, strict typecheck, actual SDK type verification, ESLint, build, 22 unit tests, HTTP and browser fixture scenarios, reviewer login, and eight mocked-live desktop/mobile browser scenarios passed on Linux. Mocked-live checks do not establish real generation. Local real-model evidence is tracked separately below and in `docs/verification.md`. A live fal Agent API run through the hosted backend returned one valid 1024 × 1024 JPEG in 11.1 seconds with no pending inputs. Live browser rendering and edit completion are not yet independently verified.
 
 ## Deployment
 
@@ -188,9 +188,9 @@ Store secrets in platform environment variables, never in the repo or frontend. 
 
 ## Known limitations
 
-- The live SDK is alpha; package installation and static SDK compatibility passed on the user’s earlier local version; live agent responses have been observed, but completed generated media and image storage permissions are not yet verified.
+- The live SDK is alpha; package installation and static SDK compatibility passed on the user’s earlier local version; completed live text-to-image media is verified; live image storage upload and edit completion remain unverified.
 - A prompt preference is not a hard spend or modality limit. Live mode is off by default and is unsuitable for unrestricted public traffic.
 - Browser history is device-local, separated by preview/fixture/fal live/local mode, and supports multiple conversations. Earlier single-chat data is migrated as read-only. Jobs and idempotency are process-local; after a server restart, saved chats are readable but cannot be continued. Check unresolved live jobs in fal’s dashboard before starting a fresh chat. Local deletion does not delete fal data. Unknown submission status deliberately blocks new jobs; this avoids blind paid retries but requires manual recovery. No automatic resubmission, cancellation or durable cross-restart resume in V1.
 - File size, MIME and signature checks are not full image decoding or malware detection. Remote URLs can expire. Model output is plain text; no unsafe Markdown/HTML rendering. The app accepts one reference at a time.
 - Style and aspect controls append natural-language preferences, not guaranteed model parameters. The live image link opens the provider image for browser saving; it does not proxy or guarantee a direct download. Image preview URLs may expire. Browser tab drafts and original attachment bytes are not persisted.
-- No live fal quality, latency, reliability or cost measurements yet. The local evidence is not a fal benchmark; fixture results cannot establish real-media claims.
+- One hosted fal text-to-image run completed in 11.1 seconds; this is not a statistical reliability or latency benchmark. Actual billed amount and available credit balance are unverified. The local evidence is not a fal benchmark; fixture results cannot establish real-media claims.
