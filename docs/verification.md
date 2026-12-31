@@ -1,18 +1,21 @@
 # Acceptance and verification
 
-The original Notion archive has been reviewed: mandatory genuine prompt-to-media flow, accessible repository, README with V1/V2 and setup, and one-page write-up. Video and deployment are optional. The December 30 release summary below supersedes the historical December 28 records that follow. Fixture results are not live evidence.
+The Dec 30 employer reply supersedes the original optional demo/live-link text: submit the repository, demo video link and live link with private reviewer credentials by Dec 31. Image-only V1 is accepted.
 
-## Current status | 0.2.2, December 30
+## Current status | 31 December 2026
 
 | Criterion | Verified status |
 |---|---|
-| TypeScript / SDK compatibility | Installed dependency lockfile, typecheck, verify:sdk, lint, build pass |
-| Unit + HTTP tests | 21 unit tests and 12 fixture HTTP scenario groups pass |
-| Browser interaction | 10 fixture browser scenario groups pass; actual local generation, preview and decline also observed |
-| Genuine media | Baseline and Realistic Vision local PNGs verified; browser UI actual generation; not fal Agent results |
-| fal Agent image/edit | SDK adapter implemented; live fal execution not verified; no paid calls |
-| Local image edit | Artifact/attachment and decline exercised; original-checkpoint refinement attempt interrupted, completed actual edit unverified |
-| Windows/hosting | User laptop and public deployment not verified |
+| TypeScript / fal Agent SDK | Pinned dependency, strict typecheck, SDK contract, lint, build passed |
+| Automated tests | 22 unit tests, HTTP/fixture browser checks, eight desktop/mobile mocked-live UX scenarios passed |
+| Live text-to-image | **Actual hosted fal Agent job completed Dec 30:** one FLUX Schnell 1024 × 1024 JPEG, 11.11 seconds from submit to observed completion, no additional approval or clarification. [Evidence](evidence/form-studio-live-test-evidence.json). |
+| Reviewer sign-in | Authenticated login on Render verified Dec 30; fresh session is required after server restart |
+| UI | One-click create on clear prompts; provider-required review only; continuous status and real image cards, with separate mocked-live browser evidence |
+| Editing / reference storage | Implemented SDK path; completed live edit and remote upload not independently verified |
+| Model and spending | FLUX Schnell default; prompt guidance restricts candidate-approved image/edit endpoints. Provider policies govern actual execution; billed amount and balance unverified |
+| Reliability limits | One successful live test is not a broad benchmark. Free hosting may cold-start; jobs/sessions/idempotency are process-local. |
+
+## Earlier verification records (historical; superseded by the current result)
 
 ## Historical initial status | December 28
 

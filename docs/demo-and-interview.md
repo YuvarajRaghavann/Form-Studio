@@ -1,6 +1,10 @@
 # Demo and interview preparation
 
-## A 3-minute demo after live validation
+## Current demo guidance (31 December)
+
+The live fal Agent path is verified: one 1024 × 1024 JPEG returned in 11.11 seconds through the hosted job API, without extra review or clarification. Record an actual short desktop walkthrough from the authenticated workspace: enter a clear prompt, click Create once, show observed progress and the returned image. Never present a prior screenshot, fixture or local model output as a new live generation. Provider-required review remains supported. No need for a second generation solely to show editing; describe the unverified edit path honestly.
+
+## Earlier 3-minute demo plan (historical)
 
 **0:00–0:25** Explain the user problem: creators should not need to choose a model before they can express an idea. Show the clean interface and explain that example prompts are only starters.
 
@@ -18,7 +22,7 @@
 4. `src/app.ts`: uses local saved chats, reads snapshots, replaces the existing assistant response, renders pending inputs and safe image cards. Polling and “Recheck task” are distinct from a new submission. Uploading an image does not send it until the user submits.
 5. `src/history.ts`: parses and migrates local history, generates short titles, separates old sessions so no paid request is silently replayed.
 6. `src/workspace.ts`: pure helpers for search, prompt preferences and mapping actual provider states into UI labels. No invented progress percentages.
-7. `src/fixture.ts` and tests: intentionally scripted provider, no real media. The fixture includes clarification, review, running, completion, and simulated failure. Unit tests isolate validation; HTTP integration runs the real server with the fixture. The fixture browser test now passes; actual local model output is separate from the unverified fal live path.
+7. `src/fixture.ts` and tests: intentionally scripted provider, no real media. The fixture includes clarification, review, running, completion, and simulated failure. Unit tests isolate validation; HTTP integration runs the real server with the fixture. The fixture browser test now passes; actual local model output is separate from the verified fal live text-to-image path.
 
 ## Likely interview questions
 
@@ -30,9 +34,9 @@
 
 **How do you prevent duplicate spending?** Disable submit while a task is active, deduplicate a client UUID on the server, pass the same key to fal, and observe the same response. Uncertain acceptance is not retried blindly. In-memory idempotency is limited to one process; persistent job records and reconciliation are V2.
 
-**How do you cap cost?** The app defaults to no live calls, requires explicit opt-in, limits new submissions, and requests review before generation. This is not a hard dollar limit. A provider allowlist and spend controls are necessary because one agent turn can call multiple models.
+**How do you cap cost?** The app defaults to no live calls, requires explicit opt-in, limits new submissions and treats Create as consent for one image; it honors any required provider review. This is not a hard dollar limit. A provider allowlist and spend controls are necessary because one agent turn can call multiple models.
 
-**Why Schnell?** The documented price is low and the model targets fast generation. These are hypotheses for the demo, not measured quality/latency. For editing, evaluate an image-to-image model and see what the agent actually chooses. Video costs more and adds longer execution, so it is deferred.
+**Why Schnell?** The documented price is low and the model targets fast generation. The observed single FLUX Schnell run completed in 11.11 seconds; this is not a benchmark. For editing, evaluate an image-to-image model and see what the agent actually chooses. Video costs more and adds longer execution, so it is deferred.
 
 **What breaks after restart?** Server memory loses request ownership and job records. Browser history remains readable but is marked read-only when its server session differs; it must not be used to silently rerun a paid task. Recover from the provider dashboard; a production system persists IDs and supports authenticated recovery.
 
@@ -40,7 +44,7 @@
 
 **What would you improve in another week?** Persist job records and user ownership, recover uncertain writes using saved request bodies and keys, support explicit cancellation and cost limits, add observability, then add video. Keep the composer simple.
 
-**What did you actually test?** State the exact record in verification.md; distinguish unit/HTTP fixture, blocked browser tests, and zero live calls. Update this answer only after you personally run the tests.
+**What did you actually test?** State the exact record in verification.md; distinguish unit/HTTP/fixture and mocked-live browser tests from the actual hosted fal run. Update this answer only after you personally run the tests.
 
 ## Suggested 12–16 focused hours
 
@@ -54,4 +58,4 @@
 
 ## 0.2.2: independent local fallback demo
 
-In a separate terminal, run `npm run local:setup` once and `npm run local`. Open Form Studio, verify the Local · Realistic Vision badge, enter a product-photo prompt, approve and view the output. Explain that the local fallback uses public pretrained weights, not a retrained private model, runs on CPU, and is independent of fal. A measured run is included in docs/evidence; CPU latency can be long, so do not imply the app generated an existing screenshot live. Optional edit: Refine this or attach a reference. Be clear that original live fal testing is still pending credits/reviewer environment, and show the actual SDK adapter and type verification separately.
+In a separate terminal, run `npm run local:setup` once and `npm run local`. Open Form Studio, verify the Local · Realistic Vision badge, enter a product-photo prompt, approve and view the output. Explain that the local fallback uses public pretrained weights, not a retrained private model, runs on CPU, and is independent of fal. A measured run is included in docs/evidence; CPU latency can be long, so do not imply the app generated an existing screenshot live. Optional edit: Refine this or attach a reference. Be clear that this local run is separate from the successful hosted fal text-to-image test, and show the actual SDK adapter and type verification separately.

@@ -1,0 +1,19 @@
+{
+  "test_utc_date": "2026-12-30",
+  "deployment_commit": "a225696a3b793bafef93e5b52168abb7f2af9819",
+  "test_path": "Authenticated hosted API POST /api/jobs, GET /api/jobs/:key; no browser recording",
+  "model_requested": "fal-ai/flux/schnell",
+  "model_reported_by_agent": "FLUX schnell",
+  "completion_status": "completed",
+  "seconds_submit_to_observed_completion": 11.11,
+  "pending_input_count": 0,
+  "artifact_count": 1,
+  "image": {
+    "mime_type": "image/jpeg",
+    "width": 1024,
+    "height": 1024,
+    "bytes": 521425,
+    "sha256": "d60e9a7adee36ba66beb41dfad45f45f8ce06c8b48bf03bb83375a88c95489a9"
+  },
+  "limitations": "Single live run; credit balance and actual charge unverified; browser generation and image editing not verified in this test."
+}
