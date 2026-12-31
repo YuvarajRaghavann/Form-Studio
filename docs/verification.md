@@ -15,6 +15,10 @@ The Dec 30 employer reply supersedes the original optional demo/live-link text: 
 | Model and spending | FLUX Schnell default; prompt guidance restricts candidate-approved image/edit endpoints. Provider policies govern actual execution; billed amount and balance unverified |
 | Reliability limits | One successful live test is not a broad benchmark. Free hosting may cold-start; jobs/sessions/idempotency are process-local. |
 
+## December 31 live browser screencast
+
+A fresh authenticated browser opened the deployed studio, composed one prompt, clicked Create once and observed actual provider progress followed by one 1024 × 1024 JPEG. FLUX Schnell reported by agent, 13.565 seconds click-to-visible image, one POST and zero answer POSTs. Image preview, conversation history and selecting a reference for refinement were observed without submitting a second generation. [Sanitized test record](evidence/live-browser-evidence.json) · [actual 45.44-second live screencast](demo/Form-Studio-Live-Demo.mp4). No password or API key appears in the recording. This is not a general benchmark.
+
 ## Earlier verification records (historical; superseded by the current result)
 
 ## Historical initial status | December 28

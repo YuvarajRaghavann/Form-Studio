@@ -7,7 +7,7 @@ The updated GoStudio.ai deadline is Dec 31. Include the public repository, demo 
 - [x] One actual hosted fal Agent generation completed: 1024 × 1024 JPEG in 11.11 seconds, no additional approval or clarification.
 - [x] Reviewer-accessible GitHub source and updated one-page product write-up.
 - [x] Secure hosted application with server-side key, reviewer login, deduplication and bounded tasks.
-- [ ] Verify the final host and authentic screencast. Do not present a fixture or the independent local model as live fal output.
+- [x] Final host and reviewer sign-in verified; continuous live browser capture of a genuine FLUX Schnell result in 13.565 seconds. [Demo](demo/Form-Studio-Live-Demo.mp4).
 - [ ] Send the actual demo link, GitHub link, live URL and login credentials privately in the original thread after final approval.
 
 No API key, reviewer password, private notes or model weights are included in this repository. Credit balance and billed amount are unknown. Do not expose unrestricted generation or silently retry unknown tasks. Live image editing is implemented but completion is not independently tested.

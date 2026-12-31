@@ -1,0 +1,94 @@
+{
+  "host": "https://form-studio-full.onrender.com",
+  "browser_recording": "continuous WebM",
+  "requested_model": "fal-ai/flux/schnell",
+  "prompt": "Create exactly one photorealistic product photograph using fal-ai/flux/schnell (FLUX Schnell): a single cobalt-blue ceramic mug with a rounded handle, centered on a seamless warm cream background, soft studio daylight, realistic glaze and gentle contact shadow. No text, no extra props, no variations.",
+  "posts": 1,
+  "answers": 0,
+  "mode_before": "live",
+  "remaining_before": 3,
+  "events": [
+    {
+      "stage": "hosted_studio_loaded",
+      "record_s": 5.741,
+      "remaining": 3
+    },
+    {
+      "stage": "prompt_composed",
+      "record_s": 13.944
+    },
+    {
+      "stage": "clicked_Create_once",
+      "record_s": 15.454
+    },
+    {
+      "stage": "actual_new_job_POST",
+      "record_s": 15.506,
+      "count": 1
+    },
+    {
+      "stage": "observed_ui_status",
+      "record_s": 15.515,
+      "text": "Sending your request"
+    },
+    {
+      "stage": "observed_ui_status",
+      "record_s": 16.838,
+      "text": "Agent is working"
+    },
+    {
+      "stage": "actual_image_visible",
+      "record_s": 29.019,
+      "elapsed_s": 13.565
+    },
+    {
+      "stage": "preview_opened",
+      "record_s": 36.511
+    },
+    {
+      "stage": "history_and_result_actions",
+      "record_s": 40.775
+    },
+    {
+      "stage": "refinement_attached_without_submission",
+      "record_s": 42.068
+    },
+    {
+      "stage": "final_result_hold",
+      "record_s": 44.426
+    }
+  ],
+  "image_dimensions": [
+    1024,
+    1024
+  ],
+  "image": {
+    "name": "fal-browser-generated-image.jpg",
+    "format": "JPEG",
+    "width": 1024,
+    "height": 1024,
+    "bytes": 469200,
+    "sha256": "1f5f4b87f517af31a160ccf1642541d219db723e44087b7287af8e3ba9d76fc0",
+    "host": "v3b.fal.media"
+  },
+  "completed_response": {
+    "state": "accepted",
+    "remaining": 2,
+    "status": "completed",
+    "phase": "finished",
+    "output_text": "Your cobalt mug is queued on FLUX Schnell as one square image and will appear above when it's ready. If you'd like a different handle angle or warmer light afterward, tell me and I'll adjust it.",
+    "artifact_count": 1,
+    "pending_input_count": 0,
+    "url_host": "v3b.fal.media"
+  },
+  "remaining_after": 2,
+  "elapsed_submit_to_visible_image_s": 13.565,
+  "verified": true,
+  "raw_recording": {
+    "name": "Form-Studio-Live-Raw.webm",
+    "bytes": 2472089,
+    "sha256": "f5719d6c638d8510b5bc6768b67b36422793d5f1b2b199a04a6fe2bdac7b0ff1"
+  },
+  "test_utc_date": "2026-12-31",
+  "deployment_commit": "d622f72685ea2d521893254aeaafc402119cb35f"
+}
